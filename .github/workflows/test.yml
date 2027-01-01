@@ -19,5 +19,6 @@ jobs:
       - run: cargo build --release && python3 examples/shop.py
       - run: python3 scripts/results.py --check
       - run: python3 scripts/known_holes.py
+      - run: python3 scripts/overhead.py
       # The whole attack, for everybody to see. Its numbers differ a little each time: decoys are luck.
       - run: cargo run --release --example attack

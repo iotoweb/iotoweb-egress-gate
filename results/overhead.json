@@ -1,0 +1,52 @@
+{
+  "mac": {
+    "computer": "Darwin arm64, 18 processors",
+    "journal_bytes_a_record": 105,
+    "memory_after_all_mb": 21.5,
+    "memory_start_mb": 4.4,
+    "open_1": {
+      "ms": 3.96,
+      "ms_99": 4.95,
+      "processor_ms": 0.38
+    },
+    "open_100": {
+      "ms": 5.02,
+      "ms_99": 7.03,
+      "processor_ms": 1.58
+    },
+    "open_25": {
+      "ms": 4.88,
+      "ms_99": 8.03,
+      "processor_ms": 1.12
+    },
+    "program_mb": 5.2,
+    "refusal_ms": 104.3,
+    "seal_first": {
+      "processor_ms_for_1000": 11.0,
+      "records_a_second": 77400.0
+    },
+    "store_one": {
+      "ms": 0.13,
+      "ms_99": 0.23,
+      "processor_ms": 0.06
+    },
+    "stored_bytes": {
+      "card": [
+        19,
+        101
+      ],
+      "email": [
+        25,
+        101
+      ],
+      "long text": [
+        2000,
+        2747
+      ],
+      "name": [
+        21,
+        101
+      ]
+    }
+  }
+}
