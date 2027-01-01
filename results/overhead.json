@@ -1,34 +1,34 @@
 {
   "linux": {
     "computer": "Linux x86_64, 4 processors",
-    "memory_after_all_mb": 17.9,
-    "memory_start_mb": 6.7,
+    "memory_after_all_mb": 18.1,
+    "memory_start_mb": 6.9,
     "open_1": {
-      "ms": 0.43,
-      "ms_99": 0.62,
-      "processor_ms": 0.24
+      "ms": 0.68,
+      "ms_99": 1.21,
+      "processor_ms": 0.34
     },
     "open_100": {
-      "ms": 2.27,
-      "ms_99": 4.38,
-      "processor_ms": 1.9
+      "ms": 2.69,
+      "ms_99": 3.82,
+      "processor_ms": 2.08
     },
     "open_25": {
-      "ms": 0.94,
-      "ms_99": 1.23,
-      "processor_ms": 0.66
+      "ms": 1.27,
+      "ms_99": 2.07,
+      "processor_ms": 0.82
     },
-    "program_mb": 7.2,
-    "refusal_ms": 100.94,
-    "run": "https://github.com/iotoweb/iotoweb-egress-gate/actions/runs/53085668881",
+    "program_mb": 7.3,
+    "refusal_ms": 113.07,
+    "run": "https://github.com/iotoweb/iotoweb-egress-gate/actions/runs/53103255256",
     "seal_first": {
-      "processor_ms_for_1000": 9.5,
-      "records_a_second": 85900.0
+      "processor_ms_for_1000": 12.5,
+      "records_a_second": 54200.0
     },
     "store_one": {
-      "ms": 0.19,
-      "ms_99": 0.33,
-      "processor_ms": 0.12
+      "ms": 0.37,
+      "ms_99": 0.43,
+      "processor_ms": 0.23
     },
     "stored_bytes": {
       "card": [

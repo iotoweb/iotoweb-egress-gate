@@ -83,7 +83,7 @@ parts["cost"] = "People don't notice it: a page that takes 200 ms takes " + (
 - **Fields you don't encrypt cost nothing.** The app reads them from its database as before.
 
 Measured with the real program over HTTP, a new connection for each request, a name and an e-mail address in each record. The Linux server is the free one
-[GitHub runs our tests on]({linux["run"]}) ({linux["computer"].split(", ")[1]}). Measure yours in ten seconds: `cargo build --release && python3 scripts/overhead.py`."""
+[GitHub runs our tests on]({linux["run"]}) ({linux["computer"].split(", ")[1]}), the slower of the two kinds we got. Measure yours in ten seconds: `cargo build --release && python3 scripts/overhead.py`."""
 new = readme
 for name, text in parts.items():
     new = re.sub(f"(<!-- {name} -->\n).*?(<!-- /{name} -->)", lambda m: f"{m[1]}{text}\n{m[2]}", new, flags=re.S)

@@ -95,12 +95,12 @@ People don't notice it: a page that takes 200 ms takes 201 to 205 ms. That holds
 
 |  | Linux server | Mac |
 | --- | ---: | ---: |
-| Show one record | 0.4 ms | 4.0 ms |
-| Show a list of 25 | 0.9 ms | 4.9 ms |
-| Show a list of 100 | 2.3 ms | 5.9 ms |
-| Store one record | 0.2 ms | 0.1 ms |
-| Processor time for a list of 25 | 0.7 ms | 1.2 ms |
-| Records encrypted in a second, when you begin | 85,900 | 65,400 |
+| Show one record | 0.7 ms | 4.0 ms |
+| Show a list of 25 | 1.3 ms | 4.9 ms |
+| Show a list of 100 | 2.7 ms | 5.9 ms |
+| Store one record | 0.4 ms | 0.1 ms |
+| Processor time for a list of 25 | 0.8 ms | 1.2 ms |
+| Records encrypted in a second, when you begin | 54,200 | 65,400 |
 | Memory at the start | 7 MB | 5 MB |
 | Memory after 20,000 records in a day | 18 MB | 22 MB |
 
@@ -113,7 +113,7 @@ People don't notice it: a page that takes 200 ms takes 201 to 205 ms. That holds
 - **Fields you don't encrypt cost nothing.** The app reads them from its database as before.
 
 Measured with the real program over HTTP, a new connection for each request, a name and an e-mail address in each record. The Linux server is the free one
-[GitHub runs our tests on](https://github.com/iotoweb/iotoweb-egress-gate/actions/runs/53085668881) (4 processors). Measure yours in ten seconds: `cargo build --release && python3 scripts/overhead.py`.
+[GitHub runs our tests on](https://github.com/iotoweb/iotoweb-egress-gate/actions/runs/53103255256) (4 processors), the slower of the two kinds we got. Measure yours in ten seconds: `cargo build --release && python3 scripts/overhead.py`.
 <!-- /cost -->
 
 ## Does it stand in the way?
