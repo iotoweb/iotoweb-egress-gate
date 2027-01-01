@@ -41,7 +41,8 @@ egress-gate check rules.toml.age
 egress-gate seal rules.toml.age --key owner.key --gate gate.pub --out rules.sealed
 ```
 
-Both ask for the password, and both take a plain `rules.toml` as well.
+Both ask for the password, and both take a plain `rules.toml` as well. `seal` says the name of the gate it encrypted for. It
+has to be the one your gate says when it starts: with somebody else's `gate.pub` in its place, they could read your rules.
 
 `check` says in plain words what you wrote. Read it, it is short. Copy `rules.sealed` into the gate's folder and start it:
 
@@ -67,7 +68,7 @@ age -d -o rules.toml rules.toml.age       # to change it by hand
 age -p -o rules.toml.age rules.toml       # and back; then delete rules.toml
 ```
 
-A lost password can't be reset, by nobody. The gate goes on with the rules it has, and you write a new file. In a script,
+Nobody can reset a lost password. The gate goes on with the rules it has, and you write a new file. In a script,
 hand the password in as a line: `printf %s "$PASSWORD" | egress-gate check rules.toml.age`.
 
 ### Who is asking?

@@ -139,7 +139,7 @@ fn seal() -> Done {
     let sealed = rules::seal(&rules_text(a.first("the rules file")?)?, &gate, &owner, now())?;
     let out = a.get("out").unwrap_or("rules.sealed");
     std::fs::write(out, sealed).map_err(|e| format!("{out}: {e}"))?;
-    eprintln!("{out}: signed, and readable by that one gate only.");
+    eprintln!("{out}: signed, and readable by gate {} only.", gate_name(&gate));
     Ok(())
 }
 

@@ -47,8 +47,8 @@ parts["disguises"] = "\n".join(
 c, t = work["comments"], attack["timing"]
 parts["numbers"] = "\n".join([
     f"- {attack['forged']['tried']} kinds of forged pass: {attack['forged']['taken'] or 'none'} taken.",
-    f"- Two refusals with different reasons, told apart by how long they took: right {t['at_the_door']:.0f}% of the time, where "
-    f"guessing gives 50%. Inside the gate, before it evens them out, it would be {t['inside']:.0f}%.",
+    f"- Two refusals with different reasons, told apart by how long they took: right {t['at_the_door']:.0f}% of the time in {n(t['tries'])} tries, "
+    f"where guessing gives 50%, two more or less. Inside the gate, before it evens them out, it would be {t['inside']:.0f}%.",
     f"- {n(c['read'])} real comments from three projects the text check had never seen: {sum(c['found'].values())} stopped for no reason.",
 ])
 on = [overhead["linux"], overhead["mac"]]
@@ -79,7 +79,7 @@ parts["cost"] = "People don't notice it: a page that takes 200 ms takes " + (
 - **Many at once:** with 64 asking in the same moment, the Mac gives {n(round(attack["speed_ms"]["a_second"], -2))} answers a second.
 - **Space:** a name of {text[0]} characters is stored as {text[1]}, a text of {n(long_[0])} as {n(long_[1])}. The journal grows by about
   60 MB for 100,000 answers with three records each.
-- **A refusal takes {mac["refusal_ms"] // 10 * 10:.0f} ms or more, on purpose.** All refusals take alike long, so their time doesn't say why.
+- **A refusal takes about {mac["refusal_ms"]:.0f} ms, on purpose.** It waits 100 ms and a little more by chance, so its time doesn't say why.
 - **Fields you don't encrypt cost nothing.** The app reads them from its database as before.
 
 Measured with the real program over HTTP, a new connection for each request, a name and an e-mail address in each record. The Linux server is the free one

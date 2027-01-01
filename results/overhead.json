@@ -51,32 +51,32 @@
   },
   "mac": {
     "computer": "Darwin arm64, 18 processors",
-    "memory_after_all_mb": 21.5,
-    "memory_start_mb": 4.4,
+    "memory_after_all_mb": 22.3,
+    "memory_start_mb": 4.6,
     "open_1": {
       "ms": 3.96,
-      "ms_99": 4.95,
-      "processor_ms": 0.38
+      "ms_99": 5.14,
+      "processor_ms": 0.44
     },
     "open_100": {
-      "ms": 5.02,
-      "ms_99": 7.03,
-      "processor_ms": 1.58
+      "ms": 5.93,
+      "ms_99": 7.72,
+      "processor_ms": 2.04
     },
     "open_25": {
-      "ms": 4.88,
-      "ms_99": 8.03,
-      "processor_ms": 1.12
+      "ms": 4.89,
+      "ms_99": 6.98,
+      "processor_ms": 1.18
     },
-    "program_mb": 5.2,
-    "refusal_ms": 104.3,
+    "program_mb": 5.3,
+    "refusal_ms": 116.59,
     "seal_first": {
-      "processor_ms_for_1000": 11.0,
-      "records_a_second": 77400.0
+      "processor_ms_for_1000": 13.0,
+      "records_a_second": 65400.0
     },
     "store_one": {
-      "ms": 0.13,
-      "ms_99": 0.23,
+      "ms": 0.15,
+      "ms_99": 0.28,
       "processor_ms": 0.06
     },
     "stored_bytes": {

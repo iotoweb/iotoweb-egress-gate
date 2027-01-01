@@ -16,6 +16,8 @@ use std::time::Instant;
 
 /// Decoys are luck. With 40 tries the same line said 775 once and 525 the next time.
 const TRIES: usize = 200;
+/// So many refusals at the door that guessing stays within two in a hundred of 50%.
+const LOOKS: usize = 1200;
 const PEOPLE: &[(&str, usize)] = &[("support", 40), ("finance", 6), ("lead", 3)];
 const ONE: &str = "support7@example.com";
 
@@ -164,32 +166,57 @@ fn told_apart(a: &[f64], b: &[f64]) -> f64 {
     100.0 * p.max(1.0 - p)
 }
 
+/// A stranger (nobody to look up) against a card number for somebody at their limits: the two that differ most inside.
+/// Both requests are equally long and come in random order, and nothing else runs in between. Until 2027-01-01 the same
+/// request went through the gate's inside just before each one at the door; that alone gave 51 to 74%.
 fn timing(c: &Company) -> (f64, f64) {
+    let ask = |known: bool| {
+        let pass = c.pass(ONE);
+        // The same pass with another end to its signature: as long as a real one, and from nobody.
+        let (start, end) = pass.split_at(pass.len() - 6);
+        let pass =
+            if known { pass.clone() } else { format!("{start}{}", if end == "AAAAAA" { "BBBBBB" } else { "AAAAAA" }) };
+        (pass, c.rows([1], &["card"]))
+    };
+    let coin = || random::<1>()[0] & 1 == 1;
+    let split = |all: Vec<(bool, f64)>| {
+        let of = |k: bool| all.iter().filter(|x| x.0 == k).map(|x| x.1).collect::<Vec<_>>();
+        told_apart(&of(true), &of(false))
+    };
+    let inside = (0..240).map(|_| {
+        let known = coin();
+        let (pass, rows) = ask(known);
+        let t = Instant::now();
+        assert!(matches!(c.open(&pass, rows), Answer::Refused { .. }));
+        (known, t.elapsed().as_secs_f64())
+    });
+    let inside = split(inside.collect());
+
     let door = tiny_http::Server::http("127.0.0.1:0").unwrap();
     let orders = tiny_http::Server::http("127.0.0.1:0").unwrap();
     let at = format!("http://{}/v1/open", door.server_addr().to_ip().unwrap());
     let g: Arc<Gate> = c.gate.clone();
     std::thread::spawn(move || server::run(g, door, orders));
-    let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
-    // The two that differ most inside: a stranger (nothing to look up) and a card number for somebody at their limits.
-    let stranger = json!({"pass": "x", "items": c.rows([1], &["name"])}).to_string();
-    let (mut raw, mut seen) = ([vec![], vec![]], [vec![], vec![]]);
-    for i in 0..240 {
-        let which = i % 2;
-        let known = json!({"pass": c.pass(ONE), "items": c.rows([1], &["card"])}).to_string();
-        let t = Instant::now();
-        if which == 0 {
-            c.open("x", c.rows([1], &["name"]))
-        } else {
-            c.open(&c.pass(ONE), c.rows([1], &["card"]))
+    let client = || {
+        let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
+        let one = |_| {
+            let known = coin();
+            let (pass, rows) = ask(known);
+            let text = json!({"pass": pass, "items": rows}).to_string();
+            let t = Instant::now();
+            let mut r = agent.post(&at).send(&text).unwrap();
+            r.body_mut().read_to_string().unwrap();
+            let took = t.elapsed().as_secs_f64();
+            assert_eq!(r.status().as_u16(), 403);
+            (known, took)
         };
-        raw[which].push(t.elapsed().as_secs_f64());
-        let t = Instant::now();
-        let mut r = agent.post(&at).send(if which == 0 { &stranger } else { &known }).unwrap();
-        r.body_mut().read_to_string().unwrap();
-        seen[which].push(t.elapsed().as_secs_f64());
-    }
-    (told_apart(&raw[0], &raw[1]), told_apart(&seen[0], &seen[1]))
+        (0..LOOKS / 4).map(one).collect::<Vec<_>>()
+    };
+    let seen = std::thread::scope(|s| {
+        let all: Vec<_> = (0..4).map(|_| s.spawn(client)).collect();
+        all.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    (inside, split(seen))
 }
 
 fn speed(c: &Company, n: usize) -> (f64, f64) {
@@ -283,7 +310,9 @@ fn main() {
     println!(
         "Two refusals told apart by their time: {inside:.0}% right inside the gate, {outside:.0}% at its door (50% is guessing)."
     );
-    out.insert("timing", json!({"inside": inside.round(), "at_the_door": outside.round()}));
+    // Guessing alone comes out above this once in three thousand runs.
+    assert!(outside < 56.0, "{outside:.1}%: the time a refusal takes says why");
+    out.insert("timing", json!({"inside": inside.round(), "at_the_door": outside.round(), "tries": LOOKS}));
     let (one_rec, ten) = (speed(&c, 1), speed(&c, 10));
     println!(
         "An answer takes {:.1} ms (1 record) and {:.1} ms (10 records); 99 of 100 under {:.1} ms.",

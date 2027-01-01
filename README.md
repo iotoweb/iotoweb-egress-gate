@@ -24,10 +24,10 @@ have a copy of the whole database, and know every limit in the rules.** Then we 
 | --- | ---: | ---: | ---: |
 | nothing | 0 | 0 | 0 |
 | one person's key | 250 | 7,500 | **50** |
-| the keys of everybody who may see customers | 2,000 | 20,000 | **3,650** |
+| the keys of everybody who may see customers | 2,000 | 20,000 | **3,800** |
 | card numbers, with the key of one who may see them | 20 | 600 | **60** |
 
-Decoys are luck, so their numbers are the middle of 200 tries. In 1 of 20 the thief got more: over 330 with one key, over 4,820 with everybody's. With only 20 decoys, one person's key was worth 685.
+Decoys are luck, so their numbers are the middle of 200 tries. In 1 of 20 the thief got more: over 275 with one key, over 4,860 with everybody's. With only 20 decoys, one person's key was worth 605.
 <!-- /attack -->
 
 Without the gate every line would say 20,000 on the first day.
@@ -97,11 +97,11 @@ People don't notice it: a page that takes 200 ms takes 201 to 205 ms. That holds
 | --- | ---: | ---: |
 | Show one record | 0.4 ms | 4.0 ms |
 | Show a list of 25 | 0.9 ms | 4.9 ms |
-| Show a list of 100 | 2.3 ms | 5.0 ms |
+| Show a list of 100 | 2.3 ms | 5.9 ms |
 | Store one record | 0.2 ms | 0.1 ms |
-| Processor time for a list of 25 | 0.7 ms | 1.1 ms |
-| Records encrypted in a second, when you begin | 85,900 | 77,400 |
-| Memory at the start | 7 MB | 4 MB |
+| Processor time for a list of 25 | 0.7 ms | 1.2 ms |
+| Records encrypted in a second, when you begin | 85,900 | 65,400 |
+| Memory at the start | 7 MB | 5 MB |
 | Memory after 20,000 records in a day | 18 MB | 22 MB |
 
 - **A slow disk makes it slower.** Before anything leaves, the gate waits until its journal is safely on the disk. That is most
@@ -109,7 +109,7 @@ People don't notice it: a page that takes 200 ms takes 201 to 205 ms. That holds
 - **Many at once:** with 64 asking in the same moment, the Mac gives 1,200 answers a second.
 - **Space:** a name of 21 characters is stored as 101, a text of 2,000 as 2,747. The journal grows by about
   60 MB for 100,000 answers with three records each.
-- **A refusal takes 100 ms or more, on purpose.** All refusals take alike long, so their time doesn't say why.
+- **A refusal takes about 117 ms, on purpose.** It waits 100 ms and a little more by chance, so its time doesn't say why.
 - **Fields you don't encrypt cost nothing.** The app reads them from its database as before.
 
 Measured with the real program over HTTP, a new connection for each request, a name and an e-mail address in each record. The Linux server is the free one
@@ -238,7 +238,7 @@ made sure that a test noticed each time.
 
 <!-- numbers -->
 - 16 kinds of forged pass: none taken.
-- Two refusals with different reasons, told apart by how long they took: right 51% of the time, where guessing gives 50%. Inside the gate, before it evens them out, it would be 92%.
+- Two refusals with different reasons, told apart by how long they took: right 51% of the time in 1,200 tries, where guessing gives 50%, two more or less. Inside the gate, before it evens them out, it would be 75%.
 - 3,000 real comments from three projects the text check had never seen: 2 stopped for no reason.
 <!-- /numbers -->
 
@@ -255,7 +255,7 @@ before. So:
 | Your customers' data and the journal | Yes: 256-bit secret keys, no public key |
 | The sealed rules | Yes: locked twice, with [ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final), the post-quantum standard, and with the audited sealed box around it. Who wants to read them has to break both |
 | Your own copy of the rules, under its password | Yes, if the password is a long one |
-| Signatures: yours, your people's, your company's sign-in | **Not yet.** They would have to be forged while they count, so nobody can collect them for later. We change them when sign-ins do |
+| Signatures: yours, your people's, your company's sign-in | **Not yet.** They would have to be forged while they count, so nobody can collect them for later. We will change them when company sign-ins do |
 
 Found a way around it? Please read [SECURITY.md](SECURITY.md).
 

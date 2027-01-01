@@ -12,23 +12,23 @@
   "decoys": [
     {
       "decoys": 20,
-      "one_in_20": 3300,
+      "one_in_20": 2580,
       "tries": 200,
-      "usual": 685,
+      "usual": 605,
       "who": "one person's key"
     },
     {
       "decoys": 200,
-      "one_in_20": 330,
+      "one_in_20": 275,
       "tries": 200,
       "usual": 50,
       "who": "one person's key"
     },
     {
       "decoys": 200,
-      "one_in_20": 4820,
+      "one_in_20": 4860,
       "tries": 200,
-      "usual": 3650,
+      "usual": 3800,
       "who": "everybody's keys"
     },
     {
@@ -112,13 +112,14 @@
     "what": "card numbers, with the key of one who may see them"
   },
   "speed_ms": {
-    "a_second": 1208.0,
-    "one": 3.1,
-    "ten": 3.8,
-    "ten_p99": 4.8
+    "a_second": 1203.0,
+    "one": 3.0,
+    "ten": 3.9,
+    "ten_p99": 4.7
   },
   "timing": {
     "at_the_door": 51.0,
-    "inside": 92.0
+    "inside": 75.0,
+    "tries": 1200
   }
 }

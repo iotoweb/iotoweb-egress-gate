@@ -1,6 +1,6 @@
 //! Two doors. The app's: seal, open, send. And the one for people who give orders, which the app must not reach.
 
-use crate::crypto::read_key_set;
+use crate::crypto::{random, read_key_set};
 use crate::gate::{Answer, Asked, DECOY, Gate, OpenRequest, Post, SendRequest, Tell};
 use crate::state::Event;
 use serde::Deserialize;
@@ -13,6 +13,9 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 /// A refusal leaves only on a full tick of this since the request came in, so its time doesn't tell its reason.
 pub const TICK: Duration = Duration::from_millis(100);
+/// And then up to this much later, by chance. A computer wakes a moment later or earlier after a longer or shorter sleep,
+/// and a few tenths of a millisecond can be found in a few hundred tries; among twenty by chance they can't.
+const BLUR_MICROS: u32 = 20_000;
 const MOST_BYTES: u64 = 8 * 1024 * 1024;
 const MOST_AT_ONCE: usize = 256;
 
@@ -35,7 +38,8 @@ fn body(r: &mut Request) -> Result<String, String> {
 
 fn refused(r: Request, came: Instant, reference: String) {
     let ticks = came.elapsed().as_nanos() / TICK.as_nanos() + 1;
-    std::thread::sleep((TICK * ticks as u32).saturating_sub(came.elapsed()));
+    let blur = Duration::from_micros((u32::from_le_bytes(random()) % BLUR_MICROS).into());
+    std::thread::sleep((TICK * ticks as u32 + blur).saturating_sub(came.elapsed()));
     reply(r, 403, &json!({"released": false, "reference": reference}));
 }
 
