@@ -1,7 +1,7 @@
 //! Two doors. The app's: seal, open, send. And the one for people who give orders, which the app must not reach.
 
 use crate::crypto::read_key_set;
-use crate::gate::{Answer, Asked, Gate, OpenRequest, Post, SendRequest, Tell};
+use crate::gate::{Answer, Asked, DECOY, Gate, OpenRequest, Post, SendRequest, Tell};
 use crate::state::Event;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -186,6 +186,11 @@ pub fn poster() -> Post {
     Box::new(move |d, v| post_json(&agent, &d.url, d.token.as_deref(), v))
 }
 
+/// A reason as others may hear it. Who reads the alerts would otherwise learn which records are the traps.
+fn aloud(why: &str) -> String {
+    why.split_once(DECOY).map_or(why.into(), |(before, _)| format!("{before}asked for a decoy"))
+}
+
 /// Tells the company about refusals, locks and new rules, in the background: a slow listener must not hold up the gate.
 /// It says who, why and how many, never which records, and never a value.
 pub fn teller(gate: String) -> Tell {
@@ -200,11 +205,14 @@ pub fn teller(gate: String) -> Tell {
     });
     Box::new(move |rules, event| {
         let Some(a) = &rules.alerts else { return };
+        let reasons = |why: &[String]| why.iter().map(|w| aloud(w)).collect::<std::collections::BTreeSet<_>>();
         let v = match event {
             Event::Refused { at, reference, person, why, items, to, can_be_approved, not_listed } => json!({
-                "event": "refused", "at": at, "person": person, "why": why, "reference": reference, "records": items.len(),
+                "event": "refused", "at": at, "person": person, "why": reasons(why), "reference": reference, "records": items.len(),
                 "to": to, "can_be_approved": can_be_approved.is_some(), "not_listed": not_listed}),
-            Event::Locked { at, person, why } => json!({"event": "locked", "at": at, "person": person, "why": [why]}),
+            Event::Locked { at, person, why } => {
+                json!({"event": "locked", "at": at, "person": person, "why": [aloud(why)]})
+            }
             Event::Unlocked { at, person, by } => json!({"event": "unlocked", "at": at, "person": person, "by": by}),
             Event::Approved { at, reference, by, .. } => {
                 json!({"event": "approved", "at": at, "reference": reference, "by": by})

@@ -131,6 +131,7 @@ token = "for the bank"
 url = "{place}/alerts"
 [lock]
 refusals = 30
+decoys = ["customers/399"]
 "#
     )
 }
@@ -220,6 +221,17 @@ fn from_the_first_key_to_the_log() {
     let told: Vec<&String> = arrived.iter().filter(|(u, _, _)| u == "/alerts").map(|(_, _, b)| b).collect();
     assert!(told.iter().any(|b| b.contains("20 records at once, 10 allowed")), "{told:?}");
     assert!(told.iter().all(|b| !b.contains("customers/") && !b.contains("N2")));
+
+    // Who reads the alerts must not learn which records are the traps. The gate's own log says it.
+    for _ in 0..2 {
+        assert_eq!(s.open(&pass, &[only(&rows[399], "name")]).0, 403);
+    }
+    let mut after = vec![];
+    while after.len() < 3 {
+        after.push(got.recv_timeout(Duration::from_secs(20)).expect("refused, locked, refused again").2);
+    }
+    assert!(after.iter().all(|b| b.contains("asked for a decoy") && !b.contains("399")), "{after:?}");
+    assert!(s.cli(&["log", "gate"]).unwrap().contains("asked for the decoy customers/399"));
 
     let log = s.cli(&["log", "gate"]).unwrap();
     for part in ["customers/3  name", "sam@example.com said yes", "LEFT to bank", "refused"] {

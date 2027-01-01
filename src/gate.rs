@@ -19,6 +19,8 @@ use zeroize::Zeroizing;
 
 /// The most records one request may name. The rules' own limits are far below it.
 const MOST_ITEMS: usize = 5000;
+/// In front of which decoy it was. That is for the gate's own log: an alert says only that it was one.
+pub const DECOY: &str = "asked for the decoy ";
 /// Refusals of people nobody knows, or who are locked out, that are written down in a minute. The rest is counted:
 /// whoever can send nonsense must not be able to fill the disk.
 const LISTED_A_MINUTE: u32 = 60;
@@ -493,7 +495,7 @@ impl Gate {
         let mut fields = BTreeSet::new();
         for i in &case.items {
             if rules.is_decoy(&i.table, &i.record) {
-                no(Kind::Decoy, format!("asked for the decoy {}/{}", i.table, i.record));
+                no(Kind::Decoy, format!("{DECOY}{}/{}", i.table, i.record));
             }
             fields.extend(i.fields.iter().map(|f| (i.table.as_str(), f.as_str())));
         }
