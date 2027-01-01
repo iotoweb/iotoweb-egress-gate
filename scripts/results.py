@@ -8,6 +8,7 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 attack = json.loads((root / "results/attack.json").read_text())
 work = json.loads((root / "results/real_work.json").read_text())
+overhead = json.loads((root / "results/overhead.json").read_text())
 readme = (root / "README.md").read_text()
 
 
@@ -43,15 +44,46 @@ parts["work"] = table(["Project", "People", "Working days", "Days with a stop"],
 parts["disguises"] = "\n".join(
     "  " + line for line in table(["A card number written", "Stopped?"], [
         [d["how"], "yes" if d["stopped"] else "**no**"] for d in attack["disguises"]]).replace("---:", "---").split("\n"))
-c, s, t = work["comments"], attack["speed_ms"], attack["timing"]
+c, t = work["comments"], attack["timing"]
 parts["numbers"] = "\n".join([
     f"- {attack['forged']['tried']} kinds of forged pass: {attack['forged']['taken'] or 'none'} taken.",
     f"- Two refusals with different reasons, told apart by how long they took: right {t['at_the_door']:.0f}% of the time, where "
     f"guessing gives 50%. Inside the gate, before it evens them out, it would be {t['inside']:.0f}%.",
     f"- {n(c['read'])} real comments from three projects the text check had never seen: {sum(c['found'].values())} stopped for no reason.",
-    f"- An answer takes {s['one']} ms for one record and {s['ten']} ms for ten, most of it waiting for the disk to have the journal "
-    f"(99 of 100 under {s['ten_p99']} ms). With 64 asking at once it gives {n(round(s['a_second'], -2))} answers a second. Measured on a Mac.",
 ])
+on = [overhead["linux"], overhead["mac"]]
+
+
+def ms(x):
+    return f"{x:.1f} ms"
+
+
+linux, mac = on
+most = max(o["open_25"]["ms"] for o in on)
+text, long_ = mac["stored_bytes"]["name"], mac["stored_bytes"]["long text"]
+parts["cost"] = "People don't notice it: a page that takes 200 ms takes " + (
+    f"{200 + on[0]['open_25']['ms']:.0f} to {200 + most:.0f} ms. That holds when the app asks once for everything on the page.\n\n") + table(
+    ["", "Linux server", "Mac"], [
+        ["Show one record", *[ms(o["open_1"]["ms"]) for o in on]],
+        ["Show a list of 25", *[ms(o["open_25"]["ms"]) for o in on]],
+        ["Show a list of 100", *[ms(o["open_100"]["ms"]) for o in on]],
+        ["Store one record", *[ms(o["store_one"]["ms"]) for o in on]],
+        ["Processor time for a list of 25", *[ms(o["open_25"]["processor_ms"]) for o in on]],
+        ["Records encrypted in a second, when you begin", *[n(o["seal_first"]["records_a_second"]) for o in on]],
+        ["Memory at the start", *[f"{o['memory_start_mb']:.0f} MB" for o in on]],
+        ["Memory after 20,000 records in a day", *[f"{o['memory_after_all_mb']:.0f} MB" for o in on]],
+    ]) + f"""
+
+- **A slow disk makes it slower.** Before anything leaves, the gate waits until its journal is safely on the disk. That is most
+  of the Mac's time. On a disk that takes 5 ms to confirm a write, plan 5 ms more for a page. The way between your app's computer and the gate's comes on top.
+- **Many at once:** with 64 asking in the same moment, the Mac gives {n(round(attack["speed_ms"]["a_second"], -2))} answers a second.
+- **Space:** a name of {text[0]} characters is stored as {text[1]}, a text of {n(long_[0])} as {n(long_[1])}. The journal grows by about
+  60 MB for 100,000 answers with three records each.
+- **A refusal takes {mac["refusal_ms"] // 10 * 10:.0f} ms or more, on purpose.** All refusals take alike long, so their time doesn't say why.
+- **Fields you don't encrypt cost nothing.** The app reads them from its database as before.
+
+Measured with the real program over HTTP, a new connection for each request, a name and an e-mail address in each record. The Linux server is the free one
+[GitHub runs our tests on]({linux["run"]}) ({linux["computer"].split(", ")[1]}). Measure yours in ten seconds: `cargo build --release && python3 scripts/overhead.py`."""
 new = readme
 for name, text in parts.items():
     new = re.sub(f"(<!-- {name} -->\n).*?(<!-- /{name} -->)", lambda m: f"{m[1]}{text}\n{m[2]}", new, flags=re.S)

@@ -45,6 +45,75 @@ Run it yourself. It takes three to four minutes, and writes every number to `res
 cargo run --release --example attack
 ```
 
+## How you use it
+
+The gate has no screens of its own. One person writes the rules, a developer connects the app once, and everybody else works
+as before.
+
+| Who | Once | Day to day |
+| --- | --- | --- |
+| **The owner**, who decides what may leave | Makes a key, writes the rules in one file and signs it | Changes the rules when the company changes |
+| **A developer** | Puts the gate on a computer of its own, encrypts the data that is already there, and changes the places where the app stores it and shows it | Nothing |
+| **Everybody who works with the app** | Nothing | Signs in and works as before. Who asks for too much sees "Not released" and a reference |
+| **A colleague who may approve** | Makes a key of their own | Looks up what a reference asked for and says yes to it, or unlocks somebody, with one command each |
+| **Whoever looks after security** | Says where alerts go | Reads who was refused or locked out, and why |
+
+**From the first rule to the closed gate:**
+
+1. **Write.** Copy [rules.example.toml](rules.example.toml) and put in your own tables, roles and numbers.
+2. **Check.** `egress-gate check rules.toml` says in plain words what you wrote. For the example, among other lines:
+
+   ```
+   support
+     sees      customers.name, customers.email, tickets.text
+     at most   25 records at once, 80 an hour, 250 a day
+     only      07:00-19:00 UTC
+
+   The worst day: somebody has taken over the whole app, and steals one person's sign-in.
+     support: at most 250 records in 24 hours
+     Everybody's sign-in stolen at once: at most 2000 records in 24 hours
+   ```
+
+3. **Seal.** `egress-gate seal` signs the file with your key and encrypts it for your gate. The gate takes no other rules.
+4. **Watch for two to four weeks.** With `watch_only = true` nobody is stopped for asking too much. `egress-gate report`
+   shows each role's busiest day; one and a half times that is a good limit.
+5. **Close it.** Take the line out, seal again, and hand the file over with `egress-gate rules`. Every later change goes the
+   same way, while the gate runs.
+
+Every step with its commands: **[docs/SET_UP.md](docs/SET_UP.md)**.
+
+**Where it fits:** people look at customers, patients, employees or orders one screen at a time. **Where it doesn't:** reports
+that read a whole table, and searching by the protected fields. Encrypt the fields that would hurt if they got out, and leave
+the rest as it is: it costs nothing there.
+
+## What it costs
+
+<!-- cost -->
+People don't notice it: a page that takes 200 ms takes 201 to 205 ms. That holds when the app asks once for everything on the page.
+
+|  | Linux server | Mac |
+| --- | ---: | ---: |
+| Show one record | 0.4 ms | 4.0 ms |
+| Show a list of 25 | 0.9 ms | 4.9 ms |
+| Show a list of 100 | 2.3 ms | 5.0 ms |
+| Store one record | 0.2 ms | 0.1 ms |
+| Processor time for a list of 25 | 0.7 ms | 1.1 ms |
+| Records encrypted in a second, when you begin | 85,900 | 77,400 |
+| Memory at the start | 7 MB | 4 MB |
+| Memory after 20,000 records in a day | 18 MB | 22 MB |
+
+- **A slow disk makes it slower.** Before anything leaves, the gate waits until its journal is safely on the disk. That is most
+  of the Mac's time. On a disk that takes 5 ms to confirm a write, plan 5 ms more for a page. The way between your app's computer and the gate's comes on top.
+- **Many at once:** with 64 asking in the same moment, the Mac gives 1,200 answers a second.
+- **Space:** a name of 21 characters is stored as 101, a text of 2,000 as 2,747. The journal grows by about
+  60 MB for 100,000 answers with three records each.
+- **A refusal takes 100 ms or more, on purpose.** All refusals take alike long, so their time doesn't say why.
+- **Fields you don't encrypt cost nothing.** The app reads them from its database as before.
+
+Measured with the real program over HTTP, a new connection for each request, a name and an e-mail address in each record. The Linux server is the free one
+[GitHub runs our tests on](https://github.com/iotoweb/iotoweb-egress-gate/actions/runs/53085668881) (4 processors). Measure yours in ten seconds: `cargo build --release && python3 scripts/overhead.py`.
+<!-- /cost -->
+
 ## Does it stand in the way?
 
 Limits are only worth something if people can work with them. So the gate can first **only watch** (`watch_only = true`), and
@@ -77,8 +146,6 @@ python3 examples/shop.py
 
 It sets up a small shop, lets somebody from support look up a customer, and then lets a thief take over everything but the
 gate. It takes a second, and ends with what the owner finds in the log.
-
-To set it up for your own app: **[docs/SET_UP.md](docs/SET_UP.md)**.
 
 ## How it works
 
@@ -171,7 +238,6 @@ made sure that a test noticed each time.
 - 16 kinds of forged pass: none taken.
 - Two refusals with different reasons, told apart by how long they took: right 51% of the time, where guessing gives 50%. Inside the gate, before it evens them out, it would be 92%.
 - 3,000 real comments from three projects the text check had never seen: 2 stopped for no reason.
-- An answer takes 3.1 ms for one record and 3.8 ms for ten, most of it waiting for the disk to have the journal (99 of 100 under 4.8 ms). With 64 asking at once it gives 1,200 answers a second. Measured on a Mac.
 <!-- /numbers -->
 
 The encryption isn't ours: XChaCha20-Poly1305 and sealed boxes from [RustCrypto](https://github.com/RustCrypto)

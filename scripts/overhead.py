@@ -145,10 +145,8 @@ with tempfile.TemporaryDirectory() as folder:
             asks = [some(i * n % (CUSTOMERS - n), n, "name", "email") for i in range(500)]
             got[f"open_{n}"] = measure(lambda i, asks=asks: gate.open_many(pass_, asks[i]), 500, program)
 
-        journal = (here / "gate" / "journal").stat().st_size
         for i in range(0, CUSTOMERS, 100):
             gate.open_many(pass_, some(i, 100, "name"))
-        got["journal_bytes_a_record"] = round(((here / "gate" / "journal").stat().st_size - journal) / CUSTOMERS)
         got["memory_after_all_mb"] = round(program.memory(), 1)
 
         def no(i):

@@ -1,7 +1,56 @@
 {
+  "linux": {
+    "computer": "Linux x86_64, 4 processors",
+    "memory_after_all_mb": 17.9,
+    "memory_start_mb": 6.7,
+    "open_1": {
+      "ms": 0.43,
+      "ms_99": 0.62,
+      "processor_ms": 0.24
+    },
+    "open_100": {
+      "ms": 2.27,
+      "ms_99": 4.38,
+      "processor_ms": 1.9
+    },
+    "open_25": {
+      "ms": 0.94,
+      "ms_99": 1.23,
+      "processor_ms": 0.66
+    },
+    "program_mb": 7.2,
+    "refusal_ms": 100.94,
+    "run": "https://github.com/iotoweb/iotoweb-egress-gate/actions/runs/53085668881",
+    "seal_first": {
+      "processor_ms_for_1000": 9.5,
+      "records_a_second": 85900.0
+    },
+    "store_one": {
+      "ms": 0.19,
+      "ms_99": 0.33,
+      "processor_ms": 0.12
+    },
+    "stored_bytes": {
+      "card": [
+        19,
+        101
+      ],
+      "email": [
+        25,
+        101
+      ],
+      "long text": [
+        2000,
+        2747
+      ],
+      "name": [
+        21,
+        101
+      ]
+    }
+  },
   "mac": {
     "computer": "Darwin arm64, 18 processors",
-    "journal_bytes_a_record": 105,
     "memory_after_all_mb": 21.5,
     "memory_start_mb": 4.4,
     "open_1": {
