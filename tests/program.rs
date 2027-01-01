@@ -21,8 +21,15 @@ struct Shop {
     gate: Option<Child>,
 }
 
+/// Below the ports a system gives to outgoing connections (Linux from 32768, macOS from 49152): one of those can be taken
+/// by another test's connection before the gate gets to it.
 fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    loop {
+        let port = 10_000 + u16::from_le_bytes(random()) % 22_000;
+        if std::net::TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            return port;
+        }
+    }
 }
 
 fn agent() -> ureq::Agent {
@@ -51,10 +58,16 @@ impl Shop {
     }
     fn start(&mut self) {
         let args = ["run", "gate", "--app", &self.app, "--orders", &self.orders];
-        self.gate = Some(Command::new(EXE).args(args).current_dir(&self.dir).stderr(Stdio::null()).spawn().unwrap());
+        let said = std::fs::File::create(self.at("said")).unwrap();
+        let gate = Command::new(EXE).args(args).current_dir(&self.dir).stderr(said).spawn().unwrap();
+        let gate = self.gate.insert(gate);
         let until = Instant::now() + Duration::from_secs(20);
         while ureq::get(format!("http://{}/health", self.app)).call().is_err() {
-            assert!(Instant::now() < until, "the gate didn't start");
+            let ended = gate.try_wait().unwrap();
+            if ended.is_some() || Instant::now() > until {
+                let said = std::fs::read_to_string(self.dir.join("said")).unwrap();
+                panic!("the gate didn't start ({ended:?}): {said}");
+            }
             std::thread::sleep(Duration::from_millis(10));
         }
     }
@@ -230,7 +243,10 @@ fn from_the_first_key_to_the_log() {
     while after.len() < 3 {
         after.push(got.recv_timeout(Duration::from_secs(20)).expect("refused, locked, refused again").2);
     }
-    assert!(after.iter().all(|b| b.contains("asked for a decoy") && !b.contains("399")), "{after:?}");
+    // Only the reasons: a time or a reference has "399" in it now and then.
+    let why: Vec<String> = after.iter().map(|b| serde_json::from_str::<Value>(b).unwrap()["why"].to_string()).collect();
+    assert!(why.iter().all(|w| w.contains("asked for a decoy") && !w.contains("399")), "{after:?}");
+    assert!(after.iter().all(|b| !b.contains("customers/")), "{after:?}");
     assert!(s.cli(&["log", "gate"]).unwrap().contains("asked for the decoy customers/399"));
 
     let log = s.cli(&["log", "gate"]).unwrap();
