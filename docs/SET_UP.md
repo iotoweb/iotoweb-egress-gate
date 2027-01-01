@@ -18,12 +18,17 @@ It prints a line that begins with `ed25519:`. The file `owner.key` stays with yo
 egress-gate init /var/lib/egress-gate --owner ed25519:…
 ```
 
-It prints the gate's public key, `gate:…`, and makes `gate.key`. Move `gate.key` to where you keep secrets and keep a copy
-somewhere safe. **Without it nothing can ever be opened again**, and with it and your database everything can.
+It makes two keys in that folder. Copy `gate.pub` to your own computer: the rules are encrypted for it, and it is no secret.
+Move `gate.key` to where you keep secrets and keep a copy somewhere safe. **Without it nothing can ever be opened again**, and
+with it and your database everything can.
 
 ## 2. Write the rules, and only watch
 
-Copy [rules.example.toml](../rules.example.toml), put in your tables, people and sign-in, and add this line near the top:
+The form in [iotoWeb](https://iotoweb.com) (Cyber Deck → Egress gate) writes them with you and gives you `rules.toml.age`, which
+is locked with a password you choose. It works in your browser and sends nothing you enter.
+
+Or write them by hand: copy [rules.example.toml](../rules.example.toml), put in your tables, people and sign-in, and add this
+line near the top:
 
 ```toml
 watch_only = true
@@ -32,9 +37,11 @@ watch_only = true
 Then, on your own computer:
 
 ```
-egress-gate check rules.toml
-egress-gate seal rules.toml --key owner.key --gate gate:… --out rules.sealed
+egress-gate check rules.toml.age
+egress-gate seal rules.toml.age --key owner.key --gate gate.pub --out rules.sealed
 ```
+
+Both ask for the password, and both take a plain `rules.toml` as well.
 
 `check` says in plain words what you wrote. Read it, it is short. Copy `rules.sealed` into the gate's folder and start it:
 
@@ -45,6 +52,23 @@ egress-gate run /var/lib/egress-gate --key /run/secrets/gate.key --app 10.0.0.5:
 There are two doors. Your app uses `--app`, which can also be a socket (`unix:/run/egress-gate/app.sock`). `--orders` is for
 people who change rules, approve and unlock: **your app's computer must not reach it.** The gate speaks plain HTTP, so
 between two computers put it in a private network or behind TLS.
+
+### Your own copy of the rules
+
+`rules.sealed` opens at your gate and nowhere else, not even for you, so keep the file you made it from. In the open it tells
+whoever finds it how much they can take unnoticed and which records are decoys. Keep it locked, or in your password manager,
+and never next to your app.
+
+`rules.toml.age` is a normal [age](https://age-encryption.org) file with a password. The form opens it again, and so does the
+`age` program, without us:
+
+```
+age -d -o rules.toml rules.toml.age       # to change it by hand
+age -p -o rules.toml.age rules.toml       # and back; then delete rules.toml
+```
+
+A lost password can't be reset, by nobody. The gate goes on with the rules it has, and you write a new file. In a script,
+hand the password in as a line: `printf %s "$PASSWORD" | egress-gate check rules.toml.age`.
 
 ### Who is asking?
 
@@ -101,6 +125,7 @@ shows each role's usual and busiest day. One and a half times the busiest day is
 | Somebody is locked out | `egress-gate log` says why. If it was a mistake: `egress-gate unlock PERSON …` |
 | Somebody leaves | Take them out of the rules, seal, hand over. Their pass stops working at once |
 | Something happened | `egress-gate log` lists every record that left, when, and with whose pass |
+| The gate was made by version 0.1 | Start it once with this version. It writes `gate.pub` into its folder and stops, because the old rules don't open any more. Seal your rules for that file, put `rules.sealed` into the folder and start it again. Data, journal and `gate.key` stay as they are |
 | Backup | The folder and, separately, `gate.key`. A copy of the folder alone tells nobody anything |
 
 The journal grows by about 60 MB for 100,000 answers with three records each, and the gate reads it at the start (200,000

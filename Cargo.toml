@@ -1,6 +1,6 @@
 [package]
 name = "egress-gate"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -25,7 +25,10 @@ chacha20poly1305 = "0.11"
 crypto_box = { version = "0.9.1", features = ["seal"] }
 jsonwebtoken = { version = "12", default-features = false, features = ["use_pem", "aws_lc_rs"] }
 libc = "0.2"
+ml-kem = { version = "0.3.8", features = ["getrandom", "zeroize"] }
 regex = "1"
+rpassword = "8"
+scrypt = { version = "0.12", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tiny_http = "0.12.2"
@@ -34,7 +37,14 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 zeroize = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
+flate2 = "1"
 proptest = "1"
+
+# A password's slow key takes a second in a release, and half a minute without this.
+[profile.dev.package.scrypt]
+opt-level = 3
+[profile.dev.package.salsa20]
+opt-level = 3
 
 [profile.release]
 lto = true

@@ -60,7 +60,8 @@ as before.
 
 **From the first rule to the closed gate:**
 
-1. **Write.** Copy [rules.example.toml](rules.example.toml) and put in your own tables, roles and numbers.
+1. **Write.** Fill in the form in [iotoWeb](https://iotoweb.com) (Cyber Deck → Egress gate), which works in your browser and
+   sends nothing you enter, or copy [rules.example.toml](rules.example.toml) and put in your own tables, roles and numbers.
 2. **Check.** `egress-gate check rules.toml` says in plain words what you wrote. For the example, among other lines:
 
    ```
@@ -75,6 +76,7 @@ as before.
    ```
 
 3. **Seal.** `egress-gate seal` signs the file with your key and encrypts it for your gate. The gate takes no other rules.
+   Your own copy stays under a password ([how](docs/SET_UP.md#your-own-copy-of-the-rules)).
 4. **Watch for two to four weeks.** With `watch_only = true` nobody is stopped for asking too much. `egress-gate report`
    shows each role's busiest day; one and a half times that is a good limit.
 5. **Close it.** Take the line out, seal again, and hand the file over with `egress-gate rules`. Every later change goes the
@@ -242,7 +244,18 @@ made sure that a test noticed each time.
 
 The encryption isn't ours: XChaCha20-Poly1305 and sealed boxes from [RustCrypto](https://github.com/RustCrypto)
 (audited by [NCC Group](https://github.com/RustCrypto/AEADs/tree/master/chacha20poly1305) and
-[Cure53](https://github.com/RustCrypto/nacl-compat/tree/master/crypto_box)), signatures from AWS-LC.
+[Cure53](https://github.com/RustCrypto/nacl-compat/tree/master/crypto_box)), ML-KEM from RustCrypto (not audited yet),
+signatures from AWS-LC.
+
+**Quantum computers.** One that is big enough could open what is encrypted to a public key, also what somebody copied years
+before. So:
+
+| | Ready for it? |
+| --- | --- |
+| Your customers' data and the journal | Yes: 256-bit secret keys, no public key |
+| The sealed rules | Yes: locked twice, with [ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final), the post-quantum standard, and with the audited sealed box around it. Who wants to read them has to break both |
+| Your own copy of the rules, under its password | Yes, if the password is a long one |
+| Signatures: yours, your people's, your company's sign-in | **Not yet.** They would have to be forged while they count, so nobody can collect them for later. We change them when sign-ins do |
 
 Found a way around it? Please read [SECURITY.md](SECURITY.md).
 

@@ -7,6 +7,7 @@
 pub mod crypto;
 pub mod gate;
 pub mod journal;
+pub mod locked;
 pub mod pass;
 pub mod rules;
 pub mod server;

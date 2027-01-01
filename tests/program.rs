@@ -4,6 +4,7 @@ use egress_gate::crypto::{hex, random};
 use egress_gate::server::TICK;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
@@ -413,4 +414,51 @@ fn a_key_others_can_read_is_not_used() {
     assert!(s.cli(&["init", "gate", "--owner", &owner]).is_err(), "a second time would lose the key");
     std::fs::set_permissions(Path::new(&s.at("gate/gate.key")), PermissionsExt::from_mode(0o644)).unwrap();
     assert!(s.cli(&["run", "gate"]).unwrap_err().contains("others on this computer can read it"));
+}
+
+/// The owner's copy of the rules under a password, as the form in the browser locks it (age-encryption 0.3.1).
+#[test]
+fn the_owners_locked_rules_are_checked_and_sealed_with_the_password() {
+    let (s, ..) = set_up();
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/rules-from-the-form.toml.age");
+    let with = |password: &str, args: &[&str]| {
+        let mut p = Command::new(EXE)
+            .args(args)
+            .current_dir(&s.dir)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        p.stdin.take().unwrap().write_all(password.as_bytes()).unwrap();
+        let o = p.wait_with_output().unwrap();
+        (o.status.success(), String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).into_owned())
+    };
+    let (good, said) = with("a few words in a row\n", &["check", file]);
+    assert!(good && said.contains("Corner Shop protects customers"), "{said}");
+    let (good, said) = with("a few words in a raw\n", &["check", file]);
+    assert!(!good && said.contains("isn't its password") && !said.contains("Corner Shop"), "{said}");
+
+    // Sealed from it, for the gate's own file, and the running gate takes it.
+    let seal = ["seal", file, "--key", "owner.key", "--gate", "gate/gate.pub", "--out", "new.sealed"];
+    std::thread::sleep(Duration::from_millis(1100));
+    let (good, said) = with("a few words in a row", &seal);
+    assert!(good, "{said}");
+    s.cli(&["rules", "new.sealed", "--gate-at", &format!("http://{}", s.orders)]).unwrap();
+}
+
+/// A gate of version 0.1: one lock on its rules, and no gate.pub. It says what to do, and its data still opens.
+#[test]
+fn a_gate_of_the_version_before_is_brought_along() {
+    let (mut s, pass, rows, _) = set_up();
+    s.kill();
+    std::fs::remove_file(s.at("gate/gate.pub")).unwrap();
+    std::fs::write(s.at("gate/rules.sealed"), "AAAA").unwrap();
+    let e = s.cli(&["run", "gate"]).unwrap_err();
+    assert!(e.contains("seal them again") && e.contains("gate.pub"), "{e}");
+    std::thread::sleep(Duration::from_millis(1100));
+    s.cli(&["seal", "rules.toml", "--key", "owner.key", "--gate", "gate/gate.pub", "--out", "gate/rules.sealed"])
+        .unwrap();
+    s.start();
+    assert_eq!(s.open(&pass, &[only(&rows[1], "name")]).0, 200);
 }

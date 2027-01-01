@@ -184,8 +184,18 @@ pub fn init(dir: &Path, owner_public: &str) -> Result<String> {
     write_private(&dir.join("gate.key"), secret.as_slice())?;
     write_private(&dir.join("owner.pub"), owner_public.trim().as_bytes())?;
     let keys = GateKeys::from_secret(&secret);
+    write_public(dir, &keys)?;
     Journal::open(&dir.join("journal"), &keys, |_| {})?.write(&keys, &[Event::Started { at: wall() }])?;
     Ok(keys.public())
+}
+
+/// The public key as a file: with its post-quantum half it is 1,600 characters, too long to copy by hand.
+fn write_public(dir: &Path, keys: &GateKeys) -> Result<()> {
+    let (path, public) = (dir.join("gate.pub"), keys.public() + "\n");
+    if std::fs::read_to_string(&path).is_ok_and(|now| now == public) {
+        return Ok(());
+    }
+    std::fs::write(&path, public).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn wall() -> Time {
@@ -270,6 +280,8 @@ impl Gate {
             post,
             tell,
         };
+        // Before the rules: a gate of version 0.1 has none that open, and its owner needs this file to seal them again.
+        write_public(dir, &gate.keys)?;
         gate.write(gate.lock(), vec![Event::Started { at: (gate.clock)() }])?;
         if let Ok(sealed) = std::fs::read_to_string(dir.join("rules.sealed")) {
             gate.take_rules(&sealed, false)?;
@@ -321,7 +333,10 @@ impl Gate {
     }
 
     fn take_rules(&self, sealed: &str, keep: bool) -> Result<i64> {
-        let signed = self.keys.open_rules(sealed).ok_or("these rules were not encrypted for this gate")?;
+        let signed = self.keys.open_rules(sealed).ok_or(
+            "these rules were not encrypted for this gate, or by version 0.1: seal them again with the gate.pub \
+             from its folder",
+        )?;
         let signed = String::from_utf8(signed).map_err(|_| "not rules".to_string())?;
         let s: SignedRules = self.owner.check(&signed).ok_or("these rules were not signed by the owner")?;
         if s.what != "rules" || s.aud != self.name {

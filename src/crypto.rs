@@ -1,5 +1,9 @@
 //! Keys, sealed values and signed statements. Nothing here is our own invention: XChaCha20-Poly1305 and the sealed box
 //! are RustCrypto's (`chacha20poly1305` was audited by NCC Group, `crypto_box` by Cure53), the rest is AWS-LC.
+//!
+//! What a quantum computer could open one day is what is encrypted to a public key, and here that is the sealed rules
+//! alone. They are locked twice: with ML-KEM-768 (FIPS 203), and around it with the sealed box. Who wants to read them
+//! has to break both, so the newer one, which nobody has audited yet, can't make it weaker than the box alone.
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair};
 use aws_lc_rs::{digest, hkdf, hmac, rand};
@@ -7,6 +11,8 @@ use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
+use ml_kem::kem::{Decapsulate, Encapsulate, KeyExport, TryKeyInit};
+use ml_kem::{MlKem768, Seed};
 use serde::{Serialize, de::DeserializeOwned};
 use zeroize::Zeroizing;
 
@@ -14,6 +20,12 @@ pub type Result<T> = std::result::Result<T, String>;
 
 /// What a sealed value starts with: the format's version, so a later one can live in the same table.
 const MARK: &str = "iow1.";
+/// What sealed rules start with. Version 0.1 had no mark, and only the outer of the two locks.
+const RULES_MARK: &str = "rules2.";
+/// The gate's public key: the box's half, then ML-KEM's.
+const BOX_PUBLIC: usize = 32;
+const KEM_PUBLIC: usize = 1184;
+const KEM_SENT: usize = 1088;
 /// Values are padded to a multiple of this, so a sealed name doesn't tell its length.
 const BLOCK: usize = 32;
 /// The longest value one field can hold. One record must not be a way to carry a whole table.
@@ -53,6 +65,7 @@ pub struct GateKeys {
     data: Zeroizing<[u8; 32]>,
     journal: XChaCha20Poly1305,
     rules: crypto_box::SecretKey,
+    rules_kem: ml_kem::DecapsulationKey<MlKem768>,
 }
 
 impl GateKeys {
@@ -69,12 +82,19 @@ impl GateKeys {
             data: derive(b"data"),
             journal: XChaCha20Poly1305::new_from_slice(derive(b"journal").as_slice()).expect("32 bytes"),
             rules: crypto_box::SecretKey::from_bytes(*derive(b"rules")),
+            rules_kem: {
+                let mut seed = Zeroizing::new([0u8; 64]);
+                seed[..32].copy_from_slice(derive(b"rules ml-kem d").as_slice());
+                seed[32..].copy_from_slice(derive(b"rules ml-kem z").as_slice());
+                ml_kem::DecapsulationKey::from_seed(Seed::from(*seed))
+            },
         }
     }
 
     /// The public half the owner encrypts the rules to. It is no secret.
     pub fn public(&self) -> String {
-        format!("gate:{}", B64.encode(self.rules.public_key().as_bytes()))
+        let kem = self.rules_kem.encapsulation_key().to_bytes();
+        format!("gate:{}", B64.encode([self.rules.public_key().as_bytes().as_slice(), &kem].concat()))
     }
 
     /// Every table and field has a key of its own.
@@ -139,34 +159,67 @@ impl GateKeys {
         Some((plain, body[body.len() - 16..].try_into().ok()?))
     }
 
+    /// Opens both locks, or says nothing about which one didn't.
     pub fn open_rules(&self, sealed: &str) -> Option<Vec<u8>> {
-        self.rules.unseal(&B64.decode(sealed.trim()).ok()?).ok()
+        let inside = self.rules.unseal(&B64.decode(sealed.trim().strip_prefix(RULES_MARK)?).ok()?).ok()?;
+        let (sent, body) = inside.split_at_checked(KEM_SENT)?;
+        let shared = Zeroizing::new(self.rules_kem.decapsulate_slice(sent).ok()?);
+        rules_cipher(&shared, sent).decrypt(&XNonce::from([0; 24]), body).ok()
     }
+}
+
+/// The system's random bytes, in the shape both locks ask for them.
+struct System;
+
+impl crypto_box::aead::rand_core::RngCore for System {
+    fn next_u32(&mut self) -> u32 {
+        u32::from_le_bytes(random())
+    }
+    fn next_u64(&mut self) -> u64 {
+        u64::from_le_bytes(random())
+    }
+    fn fill_bytes(&mut self, dest: &mut [u8]) {
+        rand::fill(dest).expect("the system gives random bytes");
+    }
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> std::result::Result<(), crypto_box::aead::rand_core::Error> {
+        self.fill_bytes(dest);
+        Ok(())
+    }
+}
+
+impl crypto_box::aead::rand_core::CryptoRng for System {}
+
+/// The inner lock's cipher. Its key is made anew for every file and used once, so its nonce may always be the same.
+fn rules_cipher(shared: &[u8], sent: &[u8]) -> XChaCha20Poly1305 {
+    let mut key = Zeroizing::new([0u8; 32]);
+    hkdf::Salt::new(hkdf::HKDF_SHA256, b"iotoweb egress gate rules 2")
+        .extract(shared)
+        .expand(&[sent], hkdf::HKDF_SHA256)
+        .and_then(|okm| okm.fill(key.as_mut_slice()))
+        .expect("32 bytes of a 32-byte hash");
+    XChaCha20Poly1305::new_from_slice(key.as_slice()).expect("32 bytes")
 }
 
 /// Encrypts to a gate, so only that gate can read it. The owner's computer does this; the file can then lie anywhere.
 pub fn seal_to_gate(gate_public: &str, text: &[u8]) -> Result<String> {
-    struct System;
-    impl crypto_box::aead::rand_core::RngCore for System {
-        fn next_u32(&mut self) -> u32 {
-            u32::from_le_bytes(random())
-        }
-        fn next_u64(&mut self) -> u64 {
-            u64::from_le_bytes(random())
-        }
-        fn fill_bytes(&mut self, dest: &mut [u8]) {
-            rand::fill(dest).expect("the system gives random bytes");
-        }
-        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> std::result::Result<(), crypto_box::aead::rand_core::Error> {
-            self.fill_bytes(dest);
-            Ok(())
-        }
+    let raw = gate_public.trim().strip_prefix("gate:").and_then(|k| B64.decode(k).ok()).unwrap_or_default();
+    if raw.len() == BOX_PUBLIC {
+        return Err("that is a gate's public key from version 0.1. Start the gate once with this version: \
+                    it writes the new one, gate.pub, into its folder"
+            .into());
     }
-    impl crypto_box::aead::rand_core::CryptoRng for System {}
-    let raw = gate_public.strip_prefix("gate:").and_then(|k| B64.decode(k).ok()).unwrap_or_default();
-    let key =
-        crypto_box::PublicKey::from_slice(&raw).map_err(|_| "that isn't a gate's public key (gate:…)".to_string())?;
-    Ok(B64.encode(key.seal(&mut System, text).map_err(|_| "could not encrypt the rules".to_string())?))
+    let bad = || "that isn't a gate's public key (gate:…, or the file gate.pub)".to_string();
+    if raw.len() != BOX_PUBLIC + KEM_PUBLIC {
+        return Err(bad());
+    }
+    let outer = crypto_box::PublicKey::from_slice(&raw[..BOX_PUBLIC]).map_err(|_| bad())?;
+    let inner = ml_kem::EncapsulationKey::<MlKem768>::new_from_slice(&raw[BOX_PUBLIC..]).map_err(|_| bad())?;
+    let (sent, shared) = inner.encapsulate();
+    let shared = Zeroizing::new(shared);
+    let failed = || "could not encrypt the rules".to_string();
+    let body = rules_cipher(&shared, &sent).encrypt(&XNonce::from([0; 24]), text).map_err(|_| failed())?;
+    let both = outer.seal(&mut System, &[sent.as_slice(), &body].concat()).map_err(|_| failed())?;
+    Ok(format!("{RULES_MARK}{}", B64.encode(both)))
 }
 
 /// A short name for a gate, in every statement meant for it: one made for another gate is worth nothing here.
@@ -336,7 +389,75 @@ mod tests {
         let s = seal_to_gate(&k.public(), b"the rules").unwrap();
         assert_eq!(k.open_rules(&s).unwrap(), b"the rules");
         assert!(GateKeys::from_secret(&[8; 32]).open_rules(&s).is_none());
-        assert!(!s.contains("rules"));
+        assert!(!s.contains("the rules"));
+    }
+
+    /// Each lock holds alone: a thief with one of the two private keys, whichever a flaw or a new machine gave them,
+    /// reads nothing.
+    #[test]
+    fn one_of_the_two_locks_is_enough() {
+        let (k, thief) = (keys(), GateKeys::from_secret(&[8; 32]));
+        let s = seal_to_gate(&k.public(), b"the rules").unwrap();
+        let box_broken = GateKeys { rules: k.rules.clone(), ..GateKeys::from_secret(&[8; 32]) };
+        assert!(box_broken.open_rules(&s).is_none());
+        let outer = B64.decode(s.strip_prefix(RULES_MARK).unwrap()).unwrap();
+        let inside = k.rules.unseal(&outer).unwrap();
+        assert!(!inside.windows(9).any(|w| w == b"the rules"), "behind the box there is another lock");
+        let kem_broken = GateKeys { rules: thief.rules.clone(), ..keys() };
+        assert!(kem_broken.open_rules(&s).is_none());
+    }
+
+    #[test]
+    fn changed_or_older_sealed_rules_do_not_open() {
+        let k = keys();
+        let s = seal_to_gate(&k.public(), b"the rules").unwrap();
+        let raw = B64.decode(s.strip_prefix(RULES_MARK).unwrap()).unwrap();
+        for i in (0..raw.len()).step_by(7) {
+            let mut other = raw.clone();
+            other[i] ^= 1;
+            assert!(k.open_rules(&format!("{RULES_MARK}{}", B64.encode(other))).is_none(), "byte {i}");
+        }
+        // Made by version 0.1: one lock, no mark.
+        let old = k.rules.public_key().seal(&mut System, b"the rules").unwrap();
+        assert!(k.open_rules(&B64.encode(&old)).is_none());
+        assert!(k.open_rules(&format!("{RULES_MARK}{}", B64.encode(&old))).is_none());
+        for bad in ["", RULES_MARK, "rules2.AAAA", "the rules"] {
+            assert!(k.open_rules(bad).is_none());
+        }
+    }
+
+    #[test]
+    fn a_wrong_public_key_is_refused_with_the_reason() {
+        let old = format!("gate:{}", B64.encode(keys().rules.public_key().as_bytes()));
+        assert!(seal_to_gate(&old, b"x").unwrap_err().contains("version 0.1"));
+        let short = &keys().public()[..900];
+        for bad in ["", "gate:", "gate:!!", "ed25519:AAAA", short] {
+            assert!(seal_to_gate(bad, b"x").unwrap_err().contains("isn't a gate's public key"), "{bad}");
+        }
+    }
+
+    /// Everything comes from the one secret in gate.key. If a later version made other keys from it, no gate could read
+    /// its data or its rules again.
+    #[test]
+    fn the_same_secret_gives_the_same_keys_in_every_version() {
+        assert_eq!(gate_name(&keys().public()), "7cdabd9fb4b04703");
+        // Sealed by version 0.1.
+        let sealed =
+            "iow1.rxggsaC-rmPfNElWOxirXgrSot951fkD7otriab60KQbtdokc36lNEE8CgDsn1_ynGOiPIWeO42PO-M3EgBqABrJmBzpHRv5";
+        assert_eq!(keys().open("customers", "42", "card", sealed).unwrap().as_str(), "4111 1111 1111 1111");
+    }
+
+    /// The same key in another library: AWS-LC's ML-KEM agrees on the shared secret, so ours is the standard's.
+    #[test]
+    fn our_post_quantum_key_is_the_standards() {
+        let k = keys();
+        let raw = B64.decode(k.public().strip_prefix("gate:").unwrap()).unwrap();
+        let theirs =
+            aws_lc_rs::kem::EncapsulationKey::new(&aws_lc_rs::kem::ML_KEM_768, &raw[BOX_PUBLIC..]).expect("a real key");
+        for _ in 0..20 {
+            let (sent, shared) = theirs.encapsulate().unwrap();
+            assert_eq!(k.rules_kem.decapsulate_slice(sent.as_ref()).unwrap().as_slice(), shared.as_ref());
+        }
     }
 
     #[test]

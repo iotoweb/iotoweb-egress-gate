@@ -3,6 +3,7 @@
 use egress_gate::crypto::{GateKeys, OwnKey, gate_name, hex, random};
 use egress_gate::gate::{self, Gate, OWNER};
 use egress_gate::journal::Journal;
+use egress_gate::locked;
 use egress_gate::pass::{Claims, PASS, SELF};
 use egress_gate::rules::{self, Rules};
 use egress_gate::server;
@@ -11,6 +12,7 @@ use egress_gate::{DAY, HOUR, Time, when};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
+use zeroize::Zeroizing;
 
 const HELP: &str = "\
 egress-gate: what may leave is decided by your rules, and counted by the gate
@@ -18,10 +20,11 @@ egress-gate: what may leave is decided by your rules, and counted by the gate
 On the owner's computer
   egress-gate key owner.key                          a new key; prints its public half
   egress-gate check rules.toml                       the rules in plain words, and the worst day
-  egress-gate seal rules.toml --key owner.key --gate gate:… --out rules.sealed
+  egress-gate seal rules.toml --key owner.key --gate gate.pub --out rules.sealed
+  (both also take rules.toml.age, the rules under a password, and ask for it)
 
 On the gate's computer
-  egress-gate init FOLDER --owner ed25519:…          a new gate; prints its public key (gate:…)
+  egress-gate init FOLDER --owner ed25519:…          a new gate; its public key is FOLDER/gate.pub
   egress-gate run FOLDER [--app 127.0.0.1:7811] [--orders 127.0.0.1:7812]
   egress-gate log FOLDER                             everything it decided, and what left
   egress-gate report FOLDER                          how much people really use, to set limits by
@@ -34,7 +37,7 @@ Orders, signed with your own key (--gate-at is the orders door, http://127.0.0.1
   egress-gate unlock PERSON --key owner.key
 
 A pass, for an agent or a script
-  egress-gate pass --key me.key --as me@example.com --gate gate:… [--hours 1] [--at-most 10] [--only customers.name]
+  egress-gate pass --key me.key --as me@example.com --gate gate.pub [--hours 1] [--at-most 10] [--only customers.name]
 ";
 
 type Done = Result<(), String>;
@@ -74,6 +77,36 @@ fn text(path: &str) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))
 }
 
+/// The rules as text. Under a password they are opened in memory only: in the open they never lie on a disk.
+fn rules_text(path: &str) -> Result<Zeroizing<String>, String> {
+    let bytes = Zeroizing::new(std::fs::read(path).map_err(|e| format!("{path}: {e}"))?);
+    let plain = if locked::is_locked(&bytes) {
+        locked::open(&bytes, &password(path)?).map_err(|e| format!("{path}: {e}"))?
+    } else {
+        bytes
+    };
+    std::str::from_utf8(&plain).map(|t| Zeroizing::new(t.to_string())).map_err(|_| format!("{path}: not a text file"))
+}
+
+/// Asked for without showing it. A script hands it in as one line instead; an argument would stand in the list of
+/// running programs, where everybody on the computer can read it.
+fn password(path: &str) -> Result<Zeroizing<String>, String> {
+    use std::io::IsTerminal;
+    if std::io::stdin().is_terminal() {
+        return rpassword::prompt_password(format!("Password of {path}: "))
+            .map(Zeroizing::new)
+            .map_err(|e| e.to_string());
+    }
+    let mut line = Zeroizing::new(String::new());
+    std::io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
+    Ok(Zeroizing::new(line.trim_end_matches(['\r', '\n']).to_string()))
+}
+
+/// A gate's public key as it is, or the file it lies in.
+fn public_key(given: &str) -> Result<String, String> {
+    if given.starts_with("gate:") { Ok(given.into()) } else { text(given).map(|t| t.trim().to_string()) }
+}
+
 fn now() -> Time {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as Time)
 }
@@ -95,14 +128,15 @@ fn key() -> Done {
 
 fn check() -> Done {
     let a = Args::read(&[])?;
-    println!("{}", Rules::read(&text(a.first("the rules file")?)?)?.explain());
+    println!("{}", Rules::read(&rules_text(a.first("the rules file")?)?)?.explain());
     Ok(())
 }
 
 fn seal() -> Done {
     let a = Args::read(&["key", "gate", "out"])?;
     let owner = OwnKey::from_pem(&text(a.need("key")?)?)?;
-    let sealed = rules::seal(&text(a.first("the rules file")?)?, a.need("gate")?, &owner, now())?;
+    let gate = public_key(a.need("gate")?)?;
+    let sealed = rules::seal(&rules_text(a.first("the rules file")?)?, &gate, &owner, now())?;
     let out = a.get("out").unwrap_or("rules.sealed");
     std::fs::write(out, sealed).map_err(|e| format!("{out}: {e}"))?;
     eprintln!("{out}: signed, and readable by that one gate only.");
@@ -111,11 +145,15 @@ fn seal() -> Done {
 
 fn init() -> Done {
     let a = Args::read(&["owner"])?;
-    println!("{}", gate::init(Path::new(a.first("the gate's folder")?), a.need("owner")?)?);
+    let dir = a.first("the gate's folder")?;
+    println!("{}", gate::init(Path::new(dir), a.need("owner")?)?);
     eprintln!(
-        "Encrypt the rules for the line above (egress-gate seal). gate.key never leaves this folder: whoever has it"
+        "The line above is also in {dir}/gate.pub. Take that file to the owner's computer: the rules are encrypted"
     );
-    eprintln!("and the database has the data. Keep one copy of it somewhere safe; without it nothing opens again.");
+    eprintln!(
+        "for it (egress-gate seal), and it is no secret. gate.key is: whoever has it and the database has the data."
+    );
+    eprintln!("Keep one copy of gate.key somewhere safe; without it nothing opens again.");
     Ok(())
 }
 
@@ -181,7 +219,12 @@ fn pass() -> Done {
         what: PASS.into(),
         iss: SELF.into(),
         sub: a.need("as")?.into(),
-        aud: if gate.starts_with("gate:") { gate_name(gate) } else { gate.into() },
+        // The key, its file, or the short name the gate gives itself when it starts.
+        aud: if gate.starts_with("gate:") || Path::new(gate).is_file() {
+            gate_name(&public_key(gate)?)
+        } else {
+            gate.into()
+        },
         iat: now(),
         exp: now() + number("hours")?.unwrap_or(1) * HOUR,
         jti: hex(&random::<16>()),
