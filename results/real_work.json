@@ -1,0 +1,127 @@
+{
+  "comments": {
+    "found": {
+      "a long unreadable string": 2
+    },
+    "read": 3000
+  },
+  "work": [
+    {
+      "days_with_a_stop": 11,
+      "limits": "the busiest seen",
+      "mass_reply_days": 0,
+      "people": 26,
+      "people_stopped": 2,
+      "per_day": 19,
+      "per_hour": 14,
+      "person_days": 361,
+      "project": "flutter",
+      "requests": 1386,
+      "stopped": 26
+    },
+    {
+      "days_with_a_stop": 0,
+      "limits": "one and a half times it",
+      "mass_reply_days": 0,
+      "people": 26,
+      "people_stopped": 0,
+      "per_day": 29,
+      "per_hour": 21,
+      "person_days": 361,
+      "project": "flutter",
+      "requests": 1386,
+      "stopped": 0
+    },
+    {
+      "days_with_a_stop": 0,
+      "limits": "twice it",
+      "mass_reply_days": 0,
+      "people": 26,
+      "people_stopped": 0,
+      "per_day": 38,
+      "per_hour": 28,
+      "person_days": 361,
+      "project": "flutter",
+      "requests": 1386,
+      "stopped": 0
+    },
+    {
+      "days_with_a_stop": 2,
+      "limits": "the busiest seen",
+      "mass_reply_days": 0,
+      "people": 33,
+      "people_stopped": 2,
+      "per_day": 33,
+      "per_hour": 10,
+      "person_days": 578,
+      "project": "godot",
+      "requests": 1888,
+      "stopped": 4
+    },
+    {
+      "days_with_a_stop": 0,
+      "limits": "one and a half times it",
+      "mass_reply_days": 0,
+      "people": 33,
+      "people_stopped": 0,
+      "per_day": 50,
+      "per_hour": 15,
+      "person_days": 578,
+      "project": "godot",
+      "requests": 1888,
+      "stopped": 0
+    },
+    {
+      "days_with_a_stop": 0,
+      "limits": "twice it",
+      "mass_reply_days": 0,
+      "people": 33,
+      "people_stopped": 0,
+      "per_day": 66,
+      "per_hour": 20,
+      "person_days": 578,
+      "project": "godot",
+      "requests": 1888,
+      "stopped": 0
+    },
+    {
+      "days_with_a_stop": 17,
+      "limits": "the busiest seen",
+      "mass_reply_days": 8,
+      "people": 61,
+      "people_stopped": 6,
+      "per_day": 76,
+      "per_hour": 62,
+      "person_days": 547,
+      "project": "vscode",
+      "requests": 4749,
+      "stopped": 1044
+    },
+    {
+      "days_with_a_stop": 10,
+      "limits": "one and a half times it",
+      "mass_reply_days": 5,
+      "people": 61,
+      "people_stopped": 4,
+      "per_day": 114,
+      "per_hour": 93,
+      "person_days": 547,
+      "project": "vscode",
+      "requests": 4749,
+      "stopped": 675
+    },
+    {
+      "days_with_a_stop": 6,
+      "limits": "twice it",
+      "mass_reply_days": 4,
+      "people": 61,
+      "people_stopped": 3,
+      "per_day": 152,
+      "per_hour": 124,
+      "person_days": 547,
+      "project": "vscode",
+      "requests": 4749,
+      "stopped": 485
+    }
+  ]
+}

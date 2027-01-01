@@ -1,0 +1,23 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: python3 clients/test.py
+      - run: cargo build --release && python3 examples/shop.py
+      - run: python3 scripts/results.py --check
+      - run: python3 scripts/known_holes.py
+      # The whole attack, for everybody to see. Its numbers differ a little each time: decoys are luck.
+      - run: cargo run --release --example attack

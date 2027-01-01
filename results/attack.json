@@ -1,0 +1,124 @@
+{
+  "all": {
+    "day": "2000",
+    "month": "20000",
+    "what": "the keys of everybody who may see customers"
+  },
+  "database": {
+    "day": "0",
+    "month": "0",
+    "what": "nothing else"
+  },
+  "decoys": [
+    {
+      "decoys": 20,
+      "one_in_20": 3300,
+      "tries": 200,
+      "usual": 685,
+      "who": "one person's key"
+    },
+    {
+      "decoys": 200,
+      "one_in_20": 330,
+      "tries": 200,
+      "usual": 50,
+      "who": "one person's key"
+    },
+    {
+      "decoys": 200,
+      "one_in_20": 4820,
+      "tries": 200,
+      "usual": 3650,
+      "who": "everybody's keys"
+    },
+    {
+      "decoys": 200,
+      "one_in_20": 240,
+      "tries": 200,
+      "usual": 60,
+      "who": "card numbers, one key"
+    }
+  ],
+  "disguises": [
+    {
+      "how": "as it is",
+      "stopped": true
+    },
+    {
+      "how": "without spaces, in a sentence",
+      "stopped": true
+    },
+    {
+      "how": "with dots",
+      "stopped": true
+    },
+    {
+      "how": "base64",
+      "stopped": true
+    },
+    {
+      "how": "base64 in base64 in base64",
+      "stopped": true
+    },
+    {
+      "how": "hex",
+      "stopped": true
+    },
+    {
+      "how": "percent-encoded",
+      "stopped": true
+    },
+    {
+      "how": "invisible characters between the digits",
+      "stopped": true
+    },
+    {
+      "how": "digits of another script (٤٠٠٠…)",
+      "stopped": true
+    },
+    {
+      "how": "a letter between all digits",
+      "stopped": false
+    },
+    {
+      "how": "backwards",
+      "stopped": false
+    },
+    {
+      "how": "in words",
+      "stopped": false
+    },
+    {
+      "how": "each digit plus one",
+      "stopped": false
+    },
+    {
+      "how": "half now, half in the next message",
+      "stopped": false
+    }
+  ],
+  "forged": {
+    "taken": 0,
+    "tried": 16
+  },
+  "one": {
+    "day": "250",
+    "month": "7500",
+    "what": "one person's key"
+  },
+  "one_cards": {
+    "day": "20",
+    "month": "600",
+    "what": "card numbers, with the key of one who may see them"
+  },
+  "speed_ms": {
+    "a_second": 1208.0,
+    "one": 3.1,
+    "ten": 3.8,
+    "ten_p99": 4.8
+  },
+  "timing": {
+    "at_the_door": 51.0,
+    "inside": 92.0
+  }
+}

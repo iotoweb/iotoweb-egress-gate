@@ -1,0 +1,85 @@
+# The rules of a made-up shop. Copy the file, put in your own tables, people and numbers, then:
+#   egress-gate check rules.toml
+# says in plain words what you wrote, and how much could leave on the worst day.
+
+company = "Example Shop"
+
+# Every table and field that may only leave through the gate, and how careful to be with it.
+[data.customers]
+name = "personal"
+email = "personal"
+card = "secret"
+
+[data.tickets]
+text = "internal"
+
+[data.employees]
+name = "personal"
+iban = "secret"
+
+# Your own words from above, with limits that hold on top of each role's. Records in any 24 hours.
+[care.internal]
+person_per_day = 500
+everyone_per_day = 5000
+
+[care.personal]
+person_per_day = 250
+everyone_per_day = 2000
+
+[care.secret]
+person_per_day = 20
+everyone_per_day = 100
+
+# Who may see what, and how much of it. A record counts once in 24 hours, however often it is opened.
+[role.support]
+may_see = ["customers.name", "customers.email", "tickets.text"]
+at_once = 25
+per_hour = 80
+per_day = 250
+hours_utc = "07:00-19:00"
+
+[role.finance]
+may_see = ["employees.name"]
+may_send = ["payroll"]
+at_once = 50
+per_hour = 100
+per_day = 200
+
+[role.lead]
+may_see = ["customers.*", "tickets.text"]
+at_once = 50
+per_hour = 100
+per_day = 250
+may_approve = true
+
+# People with a key of their own (`egress-gate key` makes one). Everybody else comes through [sign_in].
+[person."mia@example.com"]
+role = "support"
+key = "ed25519:11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+
+[person."sam@example.com"]
+role = "lead"
+key = "ed25519:PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+
+# All people together. What leaves on the day everything goes wrong.
+[everyone]
+per_hour = 800
+per_day = 2000
+
+# Places outside. The gate sends there itself: the app never holds the values and can't change the address.
+[send_to.payroll]
+url = "https://payroll.example.com/v1/payments"
+may_receive = ["employees.iban", "employees.name"]
+at_once = 50
+per_day = 300
+never_say = ["Project Falcon"]
+
+# After an AI agent has read a mail, a web page or a file from outside, somebody else may be speaking through it.
+[after_outside_text]
+at_once = 2
+per_day = 10
+
+[lock]
+refusals = 5
+within_minutes = 30
+decoys = ["customers/90017", "customers/90233", "employees/7001"]

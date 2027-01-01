@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1344 640" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">How the gate works</title>
+  <desc id="d">The app and its database hold only encrypted values. To read one, the app asks the gate, with a pass signed by the person. The gate opens the values itself, counts them, and lets the company's sealed rules decide. What is allowed goes to the person or to a place outside that the rules name. Everything else gets the same short refusal.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10191f"/><stop offset="1" stop-color="#131326"/></linearGradient>
+    <linearGradient id="gate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a3c"/><stop offset="1" stop-color="#241f45"/></linearGradient>
+    <marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5ee2a0"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ff7b6b"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8fb8c9"/></marker>
+    <marker id="v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#b3a5ff"/></marker>
+  </defs>
+  <rect width="1344" height="640" rx="18" fill="url(#bg)"/>
+
+  <rect x="40" y="130" width="330" height="400" rx="16" fill="none" stroke="#e39a62" stroke-width="1.5" stroke-dasharray="7 6"/>
+  <text x="60" y="164" fill="#f0b07d" font-size="17" font-weight="600">An attacker may own all of this</text>
+  <rect x="64" y="186" width="282" height="118" rx="12" fill="#22272b" stroke="#57636b"/>
+  <text x="84" y="222" fill="#fff" font-size="21" font-weight="600">Your app</text>
+  <text x="84" y="250" fill="#b9c6cd" font-size="16">can ask, but can't open</text>
+  <text x="84" y="274" fill="#b9c6cd" font-size="16">and can't make a person's pass</text>
+  <rect x="64" y="352" width="282" height="154" rx="12" fill="#22272b" stroke="#57636b"/>
+  <text x="84" y="388" fill="#fff" font-size="21" font-weight="600">Your database</text>
+  <text x="84" y="420" fill="#b9c6cd" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace">42 │ iow1.N6bVxmes7bNAN…</text>
+  <text x="84" y="446" fill="#b9c6cd" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace">43 │ iow1.IJUkArokZaXfJ…</text>
+  <text x="84" y="482" fill="#b9c6cd" font-size="16">encrypted, field by field</text>
+  <path d="M205 306v44" stroke="#8fb8c9" stroke-width="2" marker-start="url(#b)" marker-end="url(#b)"/>
+
+  <path d="M372 250h130" stroke="#8fb8c9" stroke-width="2.5" marker-end="url(#b)"/>
+  <text x="380" y="196" fill="#dbe6eb" font-size="15">encrypted values</text>
+  <text x="380" y="218" fill="#dbe6eb" font-size="15">+ the person's</text>
+  <text x="380" y="240" fill="#dbe6eb" font-size="15">signed pass</text>
+
+  <rect x="508" y="130" width="360" height="400" rx="18" fill="url(#gate)" stroke="#63d5c4" stroke-width="2"/>
+  <text x="534" y="170" fill="#fff" font-size="24" font-weight="700">The gate</text>
+  <text x="640" y="170" fill="#a9d9d2" font-size="16">on a computer of its own</text>
+  <g font-size="18" fill="#fff">
+    <g fill="#63d5c4"><circle cx="546" cy="212" r="13"/><circle cx="546" cy="262" r="13"/><circle cx="546" cy="312" r="13"/><circle cx="546" cy="362" r="13"/><circle cx="546" cy="412" r="13"/></g>
+    <g fill="#0f1f22" font-size="15" font-weight="700" text-anchor="middle"><text x="546" y="217">1</text><text x="546" y="267">2</text><text x="546" y="317">3</text><text x="546" y="367">4</text><text x="546" y="417">5</text></g>
+    <text x="572" y="218">Checks who signed the pass</text>
+    <text x="572" y="268">Opens the values itself</text>
+    <text x="572" y="318">Counts them itself</text>
+    <text x="572" y="368">Lets your rules decide</text>
+    <text x="572" y="418">Writes it down, then answers</text>
+  </g>
+  <rect x="534" y="450" width="308" height="56" rx="10" fill="#2c2752" stroke="#8b7cf6"/>
+  <text x="552" y="474" fill="#fff" font-size="16" font-weight="600">Your rules, sealed</text>
+  <text x="552" y="495" fill="#cfc8f7" font-size="15">only the gate can read them</text>
+
+  <text x="688" y="596" fill="#cfc8f7" font-size="16" text-anchor="middle">You write and sign them on your own computer</text>
+  <path d="M688 576v-62" stroke="#b3a5ff" stroke-width="2.5" marker-end="url(#v)"/>
+
+  <path d="M870 196h118" stroke="#5ee2a0" stroke-width="3" marker-end="url(#g)"/>
+  <rect x="996" y="146" width="308" height="100" rx="12" fill="#17302a" stroke="#5ee2a0"/>
+  <text x="1016" y="182" fill="#fff" font-size="19" font-weight="600">The person sees it</text>
+  <text x="1016" y="210" fill="#b8dccb" font-size="16">what their role may see,</text>
+  <text x="1016" y="231" fill="#b8dccb" font-size="16">as much as a day of work needs</text>
+
+  <path d="M870 320h118" stroke="#5ee2a0" stroke-width="3" marker-end="url(#g)"/>
+  <rect x="996" y="270" width="308" height="100" rx="12" fill="#17302a" stroke="#5ee2a0"/>
+  <text x="1016" y="306" fill="#fff" font-size="19" font-weight="600">A place outside gets it</text>
+  <text x="1016" y="334" fill="#b8dccb" font-size="16">one your rules name. The gate</text>
+  <text x="1016" y="355" fill="#b8dccb" font-size="16">sends it, the app never sees it</text>
+
+  <path d="M870 462h118" stroke="#ff7b6b" stroke-width="3" marker-end="url(#r)"/>
+  <rect x="996" y="394" width="308" height="136" rx="12" fill="#351e22" stroke="#ff7b6b"/>
+  <text x="1016" y="430" fill="#fff" font-size="19" font-weight="600">Not released. 66C879C267</text>
+  <text x="1016" y="458" fill="#f0c3bd" font-size="16">always the same answer, never why.</text>
+  <text x="1016" y="479" fill="#f0c3bd" font-size="16">A few of them, or one touch of a</text>
+  <text x="1016" y="500" fill="#f0c3bd" font-size="16">decoy, lock the person out</text>
+
+  <text x="40" y="72" fill="#fff" font-size="30" font-weight="700">Breaking in is cheap. Getting the data out shouldn't be.</text>
+  <text x="40" y="102" fill="#a9bac3" font-size="18">What leaves is decided by your rules, and counted by the gate, never by the app.</text>
+</svg>
